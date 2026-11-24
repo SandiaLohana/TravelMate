@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_trip_macros.html" import csrf_field, field_error with context %}
+{% from "admin/_macros.html" import admin_nav %}
+
+{% set noun = 'hotel' if otype == 'hotel' else 'transport option' %}
+{% block title %}{{ ('Add ' ~ noun) if mode == 'new' else ('Edit ' ~ option.name) }} — Admin — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <h1 class="fw-extrabold mb-4">{{ ('Add ' ~ noun) if mode == 'new' else ('Edit ' ~ option.name) }}</h1>
+        {{ admin_nav('options') }}
+        <form method="post" class="card" novalidate><div class="card-body p-4">
+            {{ csrf_field() }}
+            <input type="hidden" name="type" value="{{ otype }}">
+            <div class="row g-3 mb-3">
+                <div class="col-md-6"><label for="destination" class="form-label fw-semibold">Destination</label>
+                    <select id="destination" name="destination" class="form-select {% if errors.destination %}is-invalid{% endif %}" required>
+                        <option value="" disabled {% if not values.destination %}selected{% endif %}>Choose</option>
+                        {% for d in destinations %}<option value="{{ d._id }}" {% if values.destination == d._id|string %}selected{% endif %}>{{ d.name }}{% if d.is_active == False %} (hidden){% endif %}</option>{% endfor %}
+                    </select>{{ field_error(errors, 'destination') }}</div>
+                <div class="col-md-6"><label for="name" class="form-label fw-semibold">Name</label>
+                    <input id="name" name="name" class="form-control {% if errors.name %}is-invalid{% endif %}" value="{{ values.name }}" maxlength="80" required>{{ field_error(errors, 'name') }}</div>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-4"><label for="price_pkr" class="form-label fw-semibold">Price (PKR)</label>
+                    <div class="input-group"><span class="input-group-text">PKR</span><input id="price_pkr" name="price_pkr" inputmode="numeric" class="form-control {% if errors.price_pkr %}is-invalid{% endif %}" value="{{ values.price_pkr }}" required></div>{{ field_error(errors, 'price_pkr') }}</div>
+                <div class="col-md-4"><label for="price_unit" class="form-label fw-semibold">Charged</label>
+                    {% if otype == 'hotel' %}<input id="price_unit" class="form-control" value="per night" disabled>
+                    {% else %}<select id="price_unit" name="price_unit" class="form-select {% if errors.price_unit %}is-invalid{% endif %}" required>
+                        <option value="" disabled {% if not values.price_unit %}selected{% endif %}>Choose</option>
+                        {% for u in units %}<option value="{{ u }}" {% if values.price_unit == u %}selected{% endif %}>{{ u }}</option>{% endfor %}</select>{{ field_error(errors, 'price_unit') }}{% endif %}</div>
+                <div class="col-md-4"><label for="rating" class="form-label fw-semibold">Rating (0-5)</label>
+                    <input id="rating" name="rating" inputmode="decimal" class="form-control {% if errors.rating %}is-invalid{% endif %}" value="{{ values.rating }}">{{ field_error(errors, 'rating') }}</div>
+            </div>
+
+            {% if otype == 'hotel' %}
+            <div class="row g-3 mb-3">
+                <div class="col-md-4"><label for="category" class="form-label fw-semibold">Category</label>
+                    <select id="category" name="category" class="form-select {% if errors.category %}is-invalid{% endif %}" required>
+                        <option value="" disabled {% if not values.category %}selected{% endif %}>Choose</option>
+                        {% for c in categories %}<option value="{{ c }}" {% if values.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>{{ field_error(errors, 'category') }}
+                    <div class="form-text">Savings are only compared between hotels of the same category.</div></div>
+                <div class="col-md-8"><label for="tier" class="form-label fw-semibold">Hotel type <span class="text-muted fw-normal">(optional)</span></label>
+                    <input id="tier" name="tier" class="form-control {% if errors.tier %}is-invalid{% endif %}" value="{{ values.tier }}" maxlength="60" placeholder="e.g. Heritage Mid-range">{{ field_error(errors, 'tier') }}</div>
+            </div>
+            <div class="mb-3"><label for="amenities" class="form-label fw-semibold">Amenities <span class="text-muted fw-normal">(optional)</span></label>
+                <input id="amenities" name="amenities" class="form-control {% if errors.amenities %}is-invalid{% endif %}" value="{{ values.amenities }}" placeholder="Wi-Fi, Breakfast Included, Parking">{{ field_error(errors, 'amenities') }}</div>
+            {% else %}
+            <div class="row g-3 mb-3">
+                <div class="col-md-4"><label for="transport_type" class="form-label fw-semibold">Transport type</label>
+                    <select id="transport_type" name="transport_type" class="form-select {% if errors.transport_type %}is-invalid{% endif %}" required>
+                        <option value="" disabled {% if not values.transport_type %}selected{% endif %}>Choose</option>
+                        {% for t in transport_types %}<option value="{{ t }}" {% if values.transport_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>{{ field_error(errors, 'transport_type') }}
+                    <div class="form-text">Savings are only compared between the same type and unit.</div></div>
+                <div class="col-md-4"><label for="vehicle_type" class="form-label fw-semibold">Vehicle <span class="text-muted fw-normal">(optional)</span></label>
+                    <input id="vehicle_type" name="vehicle_type" class="form-control {% if errors.vehicle_type %}is-invalid{% endif %}" value="{{ values.vehicle_type }}" maxlength="60">{{ field_error(errors, 'vehicle_type') }}</div>
+                <div class="col-md-4"><label for="capacity" class="form-label fw-semibold">Capacity <span class="text-muted fw-normal">(optional)</span></label>
+                    <input id="capacity" name="capacity" class="form-control {% if errors.capacity %}is-invalid{% endif %}" value="{{ values.capacity }}" maxlength="40" placeholder="e.g. 4-5 passengers">{{ field_error(errors, 'capacity') }}</div>
+            </div>
+            <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="driver_included" id="driver_included" {% if values.driver_included %}checked{% endif %}><label class="form-check-label" for="driver_included">Driver included</label></div>
+            {% endif %}
+
+            <div class="mb-3"><label for="description" class="form-label fw-semibold">Description <span class="text-muted fw-normal">(optional)</span></label>
+                <textarea id="description" name="description" rows="3" maxlength="500" class="form-control {% if errors.description %}is-invalid{% endif %}">{{ values.description }}</textarea>{{ field_error(errors, 'description') }}</div>
+            <div class="mb-4"><label for="image" class="form-label fw-semibold">Photo <span class="text-muted fw-normal">(optional)</span></label>
+                <input id="image" name="image" class="form-control {% if errors.image %}is-invalid{% endif %}" value="{{ values.image }}" placeholder="https://… or /static/images/photo.jpg">{{ field_error(errors, 'image') }}
+                <div class="form-text">Leave empty to use an automatic hotel or transport photo.</div></div>
+            <p class="small text-muted">Prices are indicative demo prices in PKR.</p>
+            <div class="d-flex gap-2"><button class="btn btn-primary px-4" type="submit">{{ ('Add ' ~ noun) if mode == 'new' else 'Save changes' }}</button><a class="btn btn-light border" href="{{ url_for('admin.options') }}">Cancel</a></div>
+        </div></form>
+    </div>
+</section>
+{% endblock %}

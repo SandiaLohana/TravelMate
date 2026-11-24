@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import search_form, destination_card %}
+
+{% block title %}Travel Mate — Plan Your Perfect Trip{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-overlay"></div>
+    <div class="container position-relative">
+        <div class="row justify-content-center text-center">
+            <div class="col-lg-9">
+                <h1 class="display-4 fw-extrabold text-white mb-3">Plan Your Perfect Trip</h1>
+                <p class="lead text-white-75 mb-4">Find stays and transport across Pakistan, compare prices in PKR, and keep your trip budget on track.</p>
+                {{ search_form(all_destinations, travellers=travellers) }}
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <h2 class="fw-extrabold mb-1">Popular destinations</h2>
+                <p class="text-secondary mb-0">Start with the places travellers search for most.</p>
+            </div>
+            <a href="{{ url_for('destinations_list') }}" class="d-none d-md-inline fw-semibold text-decoration-none">View All Destinations ({{ all_destinations|length }})</a>
+        </div>
+        <div class="row g-4">
+            {% for dest in popular_destinations %}
+                <div class="col-lg-4 col-md-6">{{ destination_card(dest) }}</div>
+            {% endfor %}
+        </div>
+        <div class="text-center mt-4 d-md-none">
+            <a href="{{ url_for('destinations_list') }}" class="btn btn-outline-primary">View All Destinations ({{ all_destinations|length }})</a>
+        </div>
+    </div>
+</section>
+
+<section class="py-5 bg-white border-top">
+    <div class="container">
+        <h2 class="fw-extrabold mb-4">Everything for your trip in one place</h2>
+        <div class="row g-4">
+            <div class="col-sm-6 col-xl-3"><div class="feature"><i class="bi bi-wallet2 feature-icon"></i><h3 class="h5 fw-bold">Budget Alerts</h3><p class="text-secondary mb-0">Track spending and get a warning when you reach 80% of your budget.</p></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="feature"><i class="bi bi-bar-chart-line feature-icon"></i><h3 class="h5 fw-bold">Compare Prices</h3><p class="text-secondary mb-0">Compare hotel and transport options before you choose.</p></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="feature"><i class="bi bi-calendar2-check feature-icon"></i><h3 class="h5 fw-bold">Daily Itinerary</h3><p class="text-secondary mb-0">Add activities to each day and avoid time clashes.</p></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="feature"><i class="bi bi-graph-up-arrow feature-icon"></i><h3 class="h5 fw-bold">Travel Insights</h3><p class="text-secondary mb-0">See which destinations are most popular.</p></div></div>
+        </div>
+    </div>
+</section>
+{% endblock %}

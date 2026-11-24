@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pkr %}
+{% from "_trip_macros.html" import csrf_field with context %}
+{% from "admin/_macros.html" import admin_nav, pager_bar %}
+
+{% block title %}Hotels & transport — Admin — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <h1 class="fw-extrabold mb-0">Hotels &amp; transport</h1>
+            <div class="d-flex gap-2">
+                <a class="btn btn-primary" href="{{ url_for('admin.option_new', type='hotel', destination=dest_filter) }}"><i class="bi bi-plus-lg me-1"></i>Add hotel</a>
+                <a class="btn btn-outline-primary" href="{{ url_for('admin.option_new', type='transport', destination=dest_filter) }}"><i class="bi bi-plus-lg me-1"></i>Add transport</a>
+            </div>
+        </div>
+        {{ admin_nav('options') }}
+
+        <form method="get" class="row g-2 align-items-end mb-4 filter-row">
+            <div class="col-md-4"><label for="destination" class="form-label small mb-1">Destination</label>
+                <select id="destination" name="destination" class="form-select"><option value="">All destinations</option>
+                    {% for d in destinations %}<option value="{{ d._id }}" {% if dest_filter == d._id|string %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
+            <div class="col-md-3"><label for="type" class="form-label small mb-1">Type</label>
+                <select id="type" name="type" class="form-select"><option value="">Hotels and transport</option><option value="hotel" {% if option_type == 'hotel' %}selected{% endif %}>Hotels</option><option value="transport" {% if option_type == 'transport' %}selected{% endif %}>Transport</option></select></div>
+            <div class="col-md-3"><label for="q" class="form-label small mb-1">Name</label><input id="q" type="search" name="q" class="form-control" value="{{ q }}"></div>
+            <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Filter</button></div>
+        </form>
+
+        {% if options %}
+        <div class="card"><div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr class="small text-muted"><th>Name</th><th>Destination</th><th>Type</th><th class="text-end">Price</th><th class="text-end">Rating</th><th></th></tr></thead>
+                <tbody>
+                {% for o in options %}
+                    <tr data-test="option-row">
+                        <td class="fw-semibold">{{ o.name }}</td>
+                        <td class="small">{{ o.destination_name }}</td>
+                        <td class="small">{{ 'Hotel' if o.type == 'hotel' else 'Transport' }} · {{ o.category if o.type == 'hotel' else o.transport_type }}</td>
+                        <td class="text-end text-nowrap">{{ pkr(o.price_pkr) }}<div class="small text-muted">{{ o.price_unit }}</div></td>
+                        <td class="text-end">{{ o.rating }}</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.option_edit', option_id=o._id) }}">Edit</a>
+                            <form method="post" action="{{ url_for('admin.option_delete', option_id=o._id) }}" class="d-inline" data-confirm="Delete {{ o.name }}? Existing bookings keep their saved details.">
+                                {{ csrf_field() }}<button class="btn btn-sm btn-light border text-danger" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div></div>
+        {{ pager_bar(pager) }}
+        {% else %}
+        <div class="empty-state"><p class="mb-0">No hotels or transport options match.</p></div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

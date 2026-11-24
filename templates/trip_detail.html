@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pkr %}
+{% from "_trip_macros.html" import status_badge, booking_badge, budget_alert, budget_bar, csrf_field, field_error with context %}
+
+{% block title %}Trip to {{ trip.destination.name }} — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{{ url_for('trips_list') }}">My Trips</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ trip.destination.name }}</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <h1 class="fw-extrabold mb-0">Trip to {{ trip.destination.name }}</h1>
+                    {{ status_badge(trip.status) }}
+                </div>
+                <div class="text-secondary">
+                    <i class="bi bi-calendar3 me-1"></i>{{ trip.departure_date.strftime('%d %b %Y') }} – {{ trip.return_date.strftime('%d %b %Y') }}
+                    · {{ trip.nights }} night{{ 's' if trip.nights != 1 }}
+                    · <i class="bi bi-people me-1"></i>{{ trip.travellers }} traveller{{ 's' if trip.travellers != 1 }}
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                {% if trip.status == 'Planned' %}
+                    <a href="{{ url_for('trip_edit', trip_id=trip._id) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
+                    <form method="post" action="{{ url_for('trip_cancel', trip_id=trip._id) }}" data-confirm="Cancel this trip? You can restore it before its return date.">
+                        {{ csrf_field() }}<button class="btn btn-light border btn-sm" type="submit">Cancel trip</button>
+                    </form>
+                {% elif trip.status == 'Cancelled' %}
+                    <form method="post" action="{{ url_for('trip_restore', trip_id=trip._id) }}">
+                        {{ csrf_field() }}<button class="btn btn-outline-primary btn-sm" type="submit">Restore trip</button>
+                    </form>
+                {% endif %}
+                <form method="post" action="{{ url_for('trip_delete', trip_id=trip._id) }}" data-confirm="Delete this trip, its bookings, expenses and itinerary? This can't be undone.">
+                    {{ csrf_field() }}<button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash me-1"></i>Delete</button>
+                </form>
+            </div>
+        </div>
+
+        {% if trip.status != 'Cancelled' %}{{ budget_alert(trip.budget) }}{% endif %}
+
+        <ul class="nav nav-tabs mb-4" role="tablist">
+            <li class="nav-item" role="presentation"><button class="nav-link {% if tab == 'overview' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#pane-overview" type="button" role="tab">Overview</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link {% if tab == 'bookings' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#pane-bookings" type="button" role="tab">Bookings ({{ booked_count }})</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link {% if tab == 'expenses' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#pane-expenses" type="button" role="tab">Expenses ({{ summary.count }})</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link {% if tab == 'itinerary' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#pane-itinerary" type="button" role="tab">Itinerary ({{ itinerary_items|length }})</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- Overview -->
+            <div class="tab-pane fade {% if tab == 'overview' %}show active{% endif %}" id="pane-overview" role="tabpanel">
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <div class="card h-100">
+                            <div class="card-body p-4">
+                                <h2 class="h5 fw-bold mb-3">Budget</h2>
+                                <div class="row text-center g-3 mb-3">
+                                    <div class="col-4"><div class="text-muted small">Total budget</div><div class="fs-5 fw-bold" data-test="budget-total">{{ pkr(trip.budget.budget) }}</div></div>
+                                    <div class="col-4"><div class="text-muted small">Spent</div><div class="fs-5 fw-bold" data-test="budget-spent">{{ pkr(trip.budget.spent) }}</div></div>
+                                    <div class="col-4">
+                                        <div class="text-muted small">{{ 'Over budget' if trip.budget.remaining < 0 else 'Remaining' }}</div>
+                                        <div class="fs-5 fw-bold {% if trip.budget.remaining < 0 %}text-danger{% endif %}" data-test="budget-remaining">{{ pkr(trip.budget.over_by if trip.budget.remaining < 0 else trip.budget.remaining) }}</div>
+                                    </div>
+                                </div>
+                                {{ budget_bar(trip.budget) }}
+                                <div class="d-flex justify-content-between small mt-2">
+                                    <span class="text-muted" data-test="budget-percent">{{ trip.budget.percent }}% of your budget used</span>
+                                    <span class="{% if trip.budget.level == 'exceeded' %}text-danger fw-semibold{% elif trip.budget.level == 'warning' %}text-warning-emphasis fw-semibold{% else %}text-success{% endif %}">
+                                        {% if trip.budget.level == 'ok' %}<i class="bi bi-check-circle me-1"></i>{{ trip.budget.message }}{% elif trip.budget.level == 'warning' %}Close to your limit{% else %}Over budget{% endif %}
+                                    </span>
+                                </div>
+                                {% if booked_count %}<div class="small text-secondary mt-3" data-test="overview-booked"><i class="bi bi-bag-check me-1"></i>{{ pkr(booked_total) }} of your spending is from {{ booked_count }} saved booking{{ 's' if booked_count != 1 }}.</div>{% endif %}
+                                {% if trip.status != 'Cancelled' %}
+                                <a href="{{ url_for('trip_detail', trip_id=trip._id, tab='expenses') }}" class="btn btn-primary btn-sm mt-4"><i class="bi bi-plus-lg me-1"></i>Add an expense</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="card h-100">
+                            <div class="card-body p-4">
+                                <h2 class="h5 fw-bold mb-3">Trip details</h2>
+                                <dl class="row mb-0 small">
+                                    <dt class="col-5 text-muted fw-normal">Destination</dt>
+                                    <dd class="col-7"><a href="{{ url_for('destination_detail', destination_id=trip.destination_id) }}">{{ trip.destination.name }}, {{ trip.destination.province }}</a></dd>
+                                    <dt class="col-5 text-muted fw-normal">Dates</dt>
+                                    <dd class="col-7">{{ trip.departure_date.strftime('%d %b') }} – {{ trip.return_date.strftime('%d %b %Y') }}</dd>
+                                    <dt class="col-5 text-muted fw-normal">Travellers</dt>
+                                    <dd class="col-7">{{ trip.travellers }}</dd>
+                                    <dt class="col-5 text-muted fw-normal">Notes</dt>
+                                    <dd class="col-7">{{ trip.notes or '—' }}</dd>
+                                </dl>
+                                {% if search_url and trip.status != 'Cancelled' %}
+                                <a href="{{ search_url }}" class="btn btn-outline-primary btn-sm mt-3">Find hotels and transport in {{ trip.destination.name }}</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bookings -->
+            <div class="tab-pane fade {% if tab == 'bookings' %}show active{% endif %}" id="pane-bookings" role="tabpanel">
+                <div class="card"><div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h5 fw-bold mb-0">Saved hotels and transport</h2>
+                        {% if search_url and trip.status == 'Planned' %}<a href="{{ search_url }}" class="btn btn-outline-primary btn-sm">Find hotels and transport</a>{% endif %}
+                    </div>
+                    {% if bookings %}
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead><tr class="small text-muted"><th>Booking</th><th class="text-end">Price</th><th class="text-end">Total</th><th>Status</th><th></th></tr></thead>
+                            <tbody>
+                            {% for b in bookings %}
+                                <tr {% if b.status == 'Cancelled' %}class="text-muted"{% endif %}>
+                                    <td><a class="fw-semibold text-decoration-none" href="{{ url_for('booking_detail', booking_id=b._id) }}">{{ b.option_name }}</a>
+                                        <div class="small text-muted">{{ 'Hotel' if b.booking_type == 'hotel' else 'Transport' }} · {{ b.option_category }}</div></td>
+                                    <td class="text-end small text-nowrap">{{ pkr(b.price) }}<div class="text-muted">{{ b.price_unit }}</div></td>
+                                    <td class="text-end fw-semibold text-nowrap">{{ pkr(b.total_price) }}</td>
+                                    <td>{{ booking_badge(b.status) }}</td>
+                                    <td class="text-end">
+                                        {% if b.status == 'Saved' and trip.status == 'Planned' %}
+                                        <form method="post" action="{{ url_for('booking_cancel', booking_id=b._id) }}" data-confirm="Cancel this booking? Its cost will be removed from your trip budget.">
+                                            {{ csrf_field() }}<input type="hidden" name="back" value="trip"><button class="btn btn-sm btn-light border text-danger" type="submit">Cancel</button>
+                                        </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex justify-content-between mt-3"><span class="text-muted small">Saved bookings add to your trip expenses. Planning records only, not real reservations.</span><strong data-test="booked-total">{{ pkr(booked_total) }}</strong></div>
+                    {% else %}
+                    <div class="empty-state"><p class="mb-0">No bookings yet. Find a hotel or transport for {{ trip.destination.name }} and add it to this trip.</p></div>
+                    {% endif %}
+                </div></div>
+            </div>
+
+            <!-- Itinerary -->
+            <div class="tab-pane fade {% if tab == 'itinerary' %}show active{% endif %}" id="pane-itinerary" role="tabpanel">
+                <div class="row g-4">
+                    {% if trip.status == 'Planned' %}
+                    <div class="col-lg-4">
+                        <div class="card"><div class="card-body p-4">
+                            <h2 class="h5 fw-bold mb-3">Add an activity</h2>
+                            <form method="post" action="{{ url_for('itinerary_add', trip_id=trip._id) }}">
+                                {{ csrf_field() }}
+                                <div class="mb-3"><label class="form-label small fw-semibold" for="activity_name">Activity</label><input class="form-control" id="activity_name" name="activity_name" maxlength="120" required placeholder="e.g. Visit Shangrila Lake"></div>
+                                <div class="mb-3"><label class="form-label small fw-semibold" for="activity_date">Date</label><input class="form-control" id="activity_date" type="date" name="activity_date" min="{{ trip.departure_date.date().isoformat() }}" max="{{ trip.return_date.date().isoformat() }}" required></div>
+                                <div class="row g-2 mb-3"><div class="col-6"><label class="form-label small" for="start_time">Start</label><input class="form-control" id="start_time" type="time" name="start_time" required></div><div class="col-6"><label class="form-label small" for="end_time">End</label><input class="form-control" id="end_time" type="time" name="end_time" required></div></div>
+                                <div class="mb-3"><label class="form-label small" for="location">Location <span class="text-muted">(optional)</span></label><input class="form-control" id="location" name="location" maxlength="120" placeholder="Place or area"></div>
+                                <div class="mb-3"><label class="form-label small" for="activity_notes">Notes <span class="text-muted">(optional)</span></label><textarea class="form-control" id="activity_notes" name="notes" rows="2" maxlength="300" placeholder="Anything to remember"></textarea></div>
+                                <button class="btn btn-primary w-100" type="submit">Add activity</button>
+                            </form>
+                            <p class="text-muted small mt-3 mb-0">Activities must fall within your trip dates. Overlapping times are blocked.</p>
+                        </div></div>
+                    </div>
+                    {% endif %}
+                    <div class="col-lg-{{ '8' if trip.status == 'Planned' else '12' }}">
+                        {% if itinerary_items %}
+                            {% for item in itinerary_items %}
+                            <div class="card mb-3"><div class="card-body p-3">
+                                <div class="d-flex justify-content-between align-items-start gap-3">
+                                    <div><div class="small text-primary fw-semibold">{{ item.activity_date.strftime('%a, %d %b %Y') }} · {{ item.start_time }}–{{ item.end_time }}</div><h3 class="h6 fw-bold mt-1 mb-1">{{ item.activity_name }}</h3>{% if item.location %}<div class="small text-secondary"><i class="bi bi-geo-alt me-1"></i>{{ item.location }}</div>{% endif %}{% if item.notes %}<p class="small text-secondary mt-2 mb-0">{{ item.notes }}</p>{% endif %}</div>
+                                    {% if trip.status == 'Planned' %}<div class="d-flex gap-2"><button class="btn btn-sm btn-light border" type="button" data-bs-toggle="collapse" data-bs-target="#edit-activity-{{ item._id }}">Edit</button><form method="post" action="{{ url_for('itinerary_delete', trip_id=trip._id, item_id=item._id) }}" data-confirm="Remove this activity?">{{ csrf_field() }}<button class="btn btn-sm btn-light border text-danger" type="submit" aria-label="Remove activity"><i class="bi bi-trash"></i></button></form></div>{% endif %}
+                                </div>
+                                {% if trip.status == 'Planned' %}<div class="collapse mt-3" id="edit-activity-{{ item._id }}"><form method="post" action="{{ url_for('itinerary_edit', trip_id=trip._id, item_id=item._id) }}" class="border-top pt-3">{{ csrf_field() }}<div class="row g-2"><div class="col-md-6"><label class="form-label small">Activity</label><input class="form-control" name="activity_name" maxlength="120" value="{{ item.activity_name }}" required></div><div class="col-md-6"><label class="form-label small">Date</label><input class="form-control" type="date" name="activity_date" min="{{ trip.departure_date.date().isoformat() }}" max="{{ trip.return_date.date().isoformat() }}" value="{{ item.activity_date.date().isoformat() }}" required></div><div class="col-6"><label class="form-label small">Start</label><input class="form-control" type="time" name="start_time" value="{{ item.start_time }}" required></div><div class="col-6"><label class="form-label small">End</label><input class="form-control" type="time" name="end_time" value="{{ item.end_time }}" required></div><div class="col-md-6"><label class="form-label small">Location</label><input class="form-control" name="location" maxlength="120" value="{{ item.location }}"></div><div class="col-md-6"><label class="form-label small">Notes</label><input class="form-control" name="notes" maxlength="300" value="{{ item.notes }}"></div></div><button class="btn btn-primary btn-sm mt-3" type="submit">Save changes</button></form></div>{% endif %}
+                            </div></div>
+                            {% endfor %}
+                        {% else %}<div class="empty-state"><h2 class="h5">No activities yet</h2><p class="mb-0">Add places and activities to organise each day of your trip.</p></div>{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Expenses -->
+            <div class="tab-pane fade {% if tab == 'expenses' %}show active{% endif %}" id="pane-expenses" role="tabpanel">
+                <div class="row g-4">
+                    <div class="col-lg-5">
+                        {% if trip.status != 'Cancelled' %}
+                        <div class="card mb-4">
+                            <div class="card-body p-4">
+                                <h2 class="h5 fw-bold mb-3">Add an expense</h2>
+                                <form method="post" action="{{ url_for('expense_add', trip_id=trip._id) }}" novalidate>
+                                    {{ csrf_field() }}
+                                    <div class="mb-3">
+                                        <label for="category" class="form-label small fw-semibold">Category</label>
+                                        <select id="category" name="category" class="form-select {% if errors.category %}is-invalid{% endif %}" required>
+                                            <option value="" disabled {% if not form.category %}selected{% endif %}>Choose</option>
+                                            {% for c in categories %}<option value="{{ c }}" {% if form.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+                                        </select>
+                                        {{ field_error(errors, 'category') }}
+                                    </div>
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-6">
+                                            <label for="amount" class="form-label small fw-semibold">Amount (PKR)</label>
+                                            <input id="amount" type="text" inputmode="numeric" name="amount" class="form-control {% if errors.amount %}is-invalid{% endif %}" value="{{ form.amount }}" required>
+                                            {{ field_error(errors, 'amount') }}
+                                        </div>
+                                        <div class="col-6">
+                                            <label for="expense_date" class="form-label small fw-semibold">Date</label>
+                                            <input id="expense_date" type="date" name="expense_date" class="form-control {% if errors.expense_date %}is-invalid{% endif %}" value="{{ form.expense_date }}">
+                                            {{ field_error(errors, 'expense_date') }}
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="description" class="form-label small fw-semibold">Description <span class="text-muted fw-normal">(optional)</span></label>
+                                        <input id="description" type="text" name="description" maxlength="200" class="form-control {% if errors.description %}is-invalid{% endif %}" value="{{ form.description }}" placeholder="e.g. Dinner at the lake">
+                                        {{ field_error(errors, 'description') }}
+                                    </div>
+                                    <button type="submit" class="btn btn-primary w-100">Add expense</button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if summary.by_category %}
+                        <div class="card">
+                            <div class="card-body p-4">
+                                <h2 class="h6 fw-bold mb-3">Spending by category</h2>
+                                <div class="chart-box"><canvas data-doughnut="{{ chart|tojson|forceescape }}" aria-label="Spending by category" role="img"></canvas></div>
+                                <ul class="list-unstyled small mt-3 mb-0">
+                                    {% for c in summary.by_category %}
+                                    <li class="d-flex justify-content-between py-1"><span>{{ c.category }}</span><strong>{{ pkr(c.total) }}</strong></li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-lg-7">
+                        <div class="card">
+                            <div class="card-body p-4">
+                                <div class="d-flex justify-content-between align-items-baseline mb-3">
+                                    <h2 class="h5 fw-bold mb-0">Expenses</h2>
+                                    <span class="text-muted small">Total {{ pkr(summary.total) }}</span>
+                                </div>
+                                {% if expenses %}
+                                <div class="table-responsive">
+                                    <table class="table align-middle mb-0">
+                                        <thead><tr class="small text-muted"><th>Date</th><th>Category</th><th>Description</th><th class="text-end">Amount</th><th></th></tr></thead>
+                                        <tbody>
+                                            {% for e in expenses %}
+                                            <tr>
+                                                <td class="text-nowrap">{{ e.expense_date.strftime('%d %b') }}</td>
+                                                <td><span class="tag">{{ e.category }}</span>{% if e.booking_id %} <span class="tag tag-plain">Booking</span>{% endif %}</td>
+                                                <td class="text-secondary">{{ e.description or '—' }}</td>
+                                                <td class="text-end fw-semibold text-nowrap">{{ pkr(e.amount) }}</td>
+                                                <td class="text-end text-nowrap">
+                                                    {% if e.booking_id %}<a class="small" href="{{ url_for('trip_detail', trip_id=trip._id, tab='bookings') }}">Manage in Bookings</a>{% else %}
+                                                    <a class="btn btn-sm btn-light border" href="{{ url_for('expense_edit', trip_id=trip._id, expense_id=e._id) }}" aria-label="Edit expense"><i class="bi bi-pencil"></i></a>
+                                                    <form method="post" action="{{ url_for('expense_delete', trip_id=trip._id, expense_id=e._id) }}" class="d-inline" data-confirm="Delete this expense?">
+                                                        {{ csrf_field() }}<button class="btn btn-sm btn-light border text-danger" type="submit" aria-label="Delete expense"><i class="bi bi-trash"></i></button>
+                                                    </form>{% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% else %}
+                                <div class="empty-state"><p class="mb-0">No expenses yet. Add the first one{% if trip.status == 'Cancelled' %} after restoring the trip{% endif %}.</p></div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}

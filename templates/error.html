@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container text-center py-5">
+        <div class="display-1 fw-extrabold text-primary">{{ code }}</div>
+        <h1 class="h3 fw-bold mb-2">{{ title }}</h1>
+        <p class="text-secondary mb-4">{{ message }}</p>
+        <a href="{{ url_for('homepage') }}" class="btn btn-primary">Back to home</a>
+    </div>
+</section>
+{% endblock %}

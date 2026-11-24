@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_trip_macros.html" import csrf_field, field_error with context %}
+{% from "admin/_macros.html" import admin_nav %}
+
+{% block title %}{{ 'Add destination' if mode == 'new' else 'Edit ' ~ dest.name }} — Admin — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <h1 class="fw-extrabold mb-4">{{ 'Add destination' if mode == 'new' else 'Edit ' ~ dest.name }}</h1>
+        {{ admin_nav('destinations') }}
+        <form method="post" class="card" novalidate><div class="card-body p-4">
+            {{ csrf_field() }}
+            <div class="row g-3 mb-3">
+                <div class="col-md-6"><label for="name" class="form-label fw-semibold">Name</label>
+                    <input id="name" name="name" class="form-control {% if errors.name %}is-invalid{% endif %}" value="{{ values.name }}" maxlength="60" required>{{ field_error(errors, 'name') }}</div>
+                <div class="col-md-6"><label for="province" class="form-label fw-semibold">Region / province</label>
+                    <input id="province" name="province" class="form-control {% if errors.province %}is-invalid{% endif %}" value="{{ values.province }}" maxlength="60" required>{{ field_error(errors, 'province') }}</div>
+                <div class="col-md-6"><label for="country" class="form-label fw-semibold">Country</label>
+                    <input id="country" name="country" class="form-control {% if errors.country %}is-invalid{% endif %}" value="{{ values.country }}" maxlength="60">{{ field_error(errors, 'country') }}</div>
+                <div class="col-md-6"><label for="category" class="form-label fw-semibold">Category <span class="text-muted fw-normal">(optional)</span></label>
+                    <input id="category" name="category" class="form-control {% if errors.category %}is-invalid{% endif %}" value="{{ values.category }}" maxlength="60" placeholder="e.g. Hill Station">{{ field_error(errors, 'category') }}</div>
+            </div>
+            <div class="mb-3"><label for="description" class="form-label fw-semibold">Description</label>
+                <textarea id="description" name="description" rows="4" maxlength="1000" class="form-control {% if errors.description %}is-invalid{% endif %}" required>{{ values.description }}</textarea>{{ field_error(errors, 'description') }}</div>
+            <div class="mb-3"><div class="form-label fw-semibold">Travel styles</div>
+                <div class="d-flex flex-wrap gap-3">
+                    {% for s in styles %}<div class="form-check"><input class="form-check-input" type="checkbox" name="travel_styles" id="style-{{ loop.index }}" value="{{ s }}" {% if s in values.travel_styles %}checked{% endif %}><label class="form-check-label" for="style-{{ loop.index }}">{{ s }}</label></div>{% endfor %}
+                </div>{{ field_error(errors, 'travel_styles') }}</div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-7"><label for="popular_attractions" class="form-label fw-semibold">Popular attractions</label>
+                    <textarea id="popular_attractions" name="popular_attractions" rows="4" class="form-control {% if errors.popular_attractions %}is-invalid{% endif %}" placeholder="One per line, or separated by commas">{{ values.popular_attractions }}</textarea>{{ field_error(errors, 'popular_attractions') }}</div>
+                <div class="col-md-5"><label for="best_season" class="form-label fw-semibold">Best time to visit</label>
+                    <input id="best_season" name="best_season" class="form-control {% if errors.best_season %}is-invalid{% endif %}" value="{{ values.best_season }}" maxlength="80" placeholder="e.g. April to October">{{ field_error(errors, 'best_season') }}</div>
+            </div>
+            <div class="mb-4"><label for="image" class="form-label fw-semibold">Photo <span class="text-muted fw-normal">(optional)</span></label>
+                <input id="image" name="image" class="form-control {% if errors.image %}is-invalid{% endif %}" value="{{ values.image }}" placeholder="https://… or /static/images/skardu.jpg">
+                {{ field_error(errors, 'image') }}<div class="form-text">An https link, or a file you copied into static/images/.</div></div>
+            <div class="d-flex gap-2"><button class="btn btn-primary px-4" type="submit">{{ 'Add destination' if mode == 'new' else 'Save changes' }}</button><a class="btn btn-light border" href="{{ url_for('admin.destinations') }}">Cancel</a></div>
+        </div></form>
+    </div>
+</section>
+{% endblock %}

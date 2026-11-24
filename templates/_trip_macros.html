@@ -1,0 +1,44 @@
+{# Trip + budget building blocks #}
+{% from "_macros.html" import pkr %}
+
+{% macro status_badge(status) -%}
+<span class="badge rounded-pill {{ {'Planned': 'text-bg-primary', 'Completed': 'text-bg-success', 'Cancelled': 'text-bg-secondary'}.get(status, 'text-bg-light') }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro booking_badge(status) -%}
+<span class="badge rounded-pill {{ {'Saved': 'text-bg-info', 'Cancelled': 'text-bg-secondary'}.get(status, 'text-bg-light') }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro budget_alert(b) %}
+{% if b.level == 'exceeded' %}
+<div class="alert alert-danger d-flex gap-3 align-items-start" role="alert" data-budget-level="exceeded">
+    <i class="bi bi-exclamation-octagon-fill fs-4"></i>
+    <div>
+        <strong>{{ b.message }}</strong>
+        <div class="small">You've spent {{ pkr(b.spent) }}, which is {{ pkr(b.over_by) }} over your {{ pkr(b.budget) }} budget.</div>
+    </div>
+</div>
+{% elif b.level == 'warning' %}
+<div class="alert alert-warning d-flex gap-3 align-items-start" role="alert" data-budget-level="warning">
+    <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+    <div>
+        <strong>{{ b.message }}</strong>
+        <div class="small">{{ pkr(b.remaining) }} left of your {{ pkr(b.budget) }} budget.</div>
+    </div>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro budget_bar(b) %}
+<div class="progress budget-progress" role="progressbar" aria-label="Budget used" aria-valuenow="{{ b.bar_percent|round|int }}" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-bar {{ {'ok': 'bg-success', 'warning': 'bg-warning', 'exceeded': 'bg-danger'}[b.level] }}" style="width: {{ b.bar_percent }}%"></div>
+</div>
+{% endmacro %}
+
+{% macro csrf_field() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro field_error(errors, name) -%}
+{% if errors.get(name) %}<div class="invalid-feedback d-block">{{ errors[name] }}</div>{% endif %}
+{%- endmacro %}

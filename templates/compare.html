@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pkr %}
+
+{% block title %}Compare {{ 'hotels' if option_type == 'hotel' else 'transport' }} in {{ destination.name }} — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{{ url_for('destinations_list') }}">Destinations</a></li>
+                <li class="breadcrumb-item"><a href="{{ back }}">{{ destination.name }}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Compare</li>
+            </ol>
+        </nav>
+
+        <h1 class="fw-extrabold mb-1">Compare {{ 'hotels' if option_type == 'hotel' else 'transport' }} in {{ destination.name }}</h1>
+        <p class="text-secondary mb-4">Indicative prices in PKR. Savings are only calculated between options with the same price unit and the same category.</p>
+
+        <form method="get" class="row g-2 align-items-end mb-4 filter-row">
+            {% for o in items %}<input type="hidden" name="ids" value="{{ o._id }}">{% endfor %}
+            <div class="col-6 col-md-3">
+                <label for="c-in" class="form-label small mb-1">Check-in</label>
+                <input id="c-in" type="date" name="check_in" class="form-control" min="{{ today }}" value="{{ request.args.get('check_in', '') }}" data-checkin>
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="c-out" class="form-label small mb-1">Check-out</label>
+                <input id="c-out" type="date" name="check_out" class="form-control" min="{{ today }}" value="{{ request.args.get('check_out', '') }}" data-checkout>
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="c-trav" class="form-label small mb-1">Travellers</label>
+                <input id="c-trav" type="number" name="travelers" min="1" max="20" class="form-control" value="{{ travellers }}">
+            </div>
+            <div class="col-6 col-md-3"><button class="btn btn-primary w-100" type="submit">Update totals</button></div>
+        </form>
+        {% if date_error %}<div class="alert alert-warning">{{ date_error }}</div>{% endif %}
+
+        <div class="card mb-4">
+            <div class="table-responsive">
+                <table class="table compare-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="compare-label"></th>
+                            {% for o in items %}
+                            <th scope="col">
+                                <div class="compare-img"><img src="{{ o.image_url }}" alt="{{ o.name }}" loading="lazy"></div>
+                                <div class="fw-bold mt-2">{{ o.name }}</div>
+                                {% if o._id in cheapest_ids %}<span class="badge text-bg-success mt-1" data-test="lowest-price">Lowest price</span>{% endif %}
+                            </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row" class="compare-label">{{ 'Category' if option_type == 'hotel' else 'Type' }}</th>
+                            {% for o in items %}<td data-test="class">{{ o.category if option_type == 'hotel' else o.transport_type }}<div class="text-muted small">{{ o.tier if option_type == 'hotel' else o.vehicle_type }}</div></td>{% endfor %}
+                        </tr>
+                        <tr>
+                            <th scope="row" class="compare-label">Rating</th>
+                            {% for o in items %}<td><span class="rating"><i class="bi bi-star-fill"></i> {{ o.rating }}</span></td>{% endfor %}
+                        </tr>
+                        <tr>
+                            <th scope="row" class="compare-label">Price</th>
+                            {% for o in items %}<td data-test="price"><span class="price">{{ pkr(o.price_pkr) }}</span> <span class="unit-text">{{ o.price_unit }}</span></td>{% endfor %}
+                        </tr>
+                        <tr>
+                            <th scope="row" class="compare-label">Estimated total</th>
+                            {% for o in items %}
+                            <td data-test="total">
+                                {% if o.estimate_total %}<strong>{{ pkr(o.estimate_total) }}</strong><div class="text-muted small">for {{ o.estimate_basis }}</div>
+                                {% else %}<span class="text-muted small">{{ 'Add dates to see a total' if o.kind in ('night', 'day') else 'The price above is the total' }}</span>{% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <th scope="row" class="compare-label">Details</th>
+                            {% for o in items %}
+                            <td class="small text-secondary">
+                                {{ o.description }}
+                                {% if option_type == 'hotel' and o.amenities %}<div class="mt-2 d-flex flex-wrap gap-1">{% for am in o.amenities %}<span class="tag tag-plain">{{ am }}</span>{% endfor %}</div>{% endif %}
+                                {% if option_type == 'transport' %}<div class="mt-2 d-flex flex-wrap gap-1">
+                                    {% if o.capacity %}<span class="tag tag-plain">{{ o.capacity }}</span>{% endif %}
+                                    <span class="tag tag-plain">{{ 'Driver included' if o.driver_included else 'Self-drive' }}</span></div>{% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <th scope="row" class="compare-label"></th>
+                            {% for o in items %}<td><a class="btn btn-primary btn-sm" href="{{ url_for('option_add', option_id=o._id) }}">Add to trip</a></td>{% endfor %}
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Potential savings</h2>
+                {% if savings.groups %}
+                    {% for g in savings.groups %}
+                    <div class="mb-3" data-test="saving">
+                        <div class="text-muted small mb-1">{{ g.class }} · {{ g.unit }}</div>
+                        {% for x in g.others %}
+                        <p class="mb-1">
+                            Choosing <strong>{{ g.cheapest.name }}</strong> instead of <strong>{{ x.option.name }}</strong> saves
+                            <strong>{{ pkr(x.per_unit) }} {{ g.unit }}</strong> ({{ x.percent }}% less){% if x.total %}, about <strong>{{ pkr(x.total) }}</strong> over {{ g.cheapest.estimate_basis }}{% endif %}.
+                        </p>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                {% endif %}
+                {% if savings.skipped %}
+                    <p class="text-secondary small mb-0" data-test="skipped"><i class="bi bi-info-circle me-1"></i>
+                        {% for o in savings.skipped %}{{ o.name }}{% if not loop.last %}, {% endif %}{% endfor %} not included in the savings above: a different price unit or category, so the prices aren't like-for-like.</p>
+                {% endif %}
+                {% if savings.reason %}
+                    <p class="text-secondary mb-0" data-test="no-saving"><i class="bi bi-info-circle me-1"></i>{{ savings.reason }}</p>
+                {% endif %}
+                <p class="text-muted small mt-3 mb-0">Prices are indicative demo prices, not live rates. Savings are only calculated between options with the same price unit and the same category.</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pkr %}
+{% from "_trip_macros.html" import status_badge, csrf_field with context %}
+{% from "admin/_macros.html" import admin_nav, active_badge %}
+
+{% block title %}{{ user.name }} — Admin — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <h1 class="fw-extrabold mb-4">{{ user.name }}</h1>
+        {{ admin_nav('users') }}
+
+        <div class="row g-4 mb-4">
+            <div class="col-lg-5"><div class="card h-100"><div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Account</h2>
+                <dl class="row small mb-0">
+                    <dt class="col-4 text-muted fw-normal">Email</dt><dd class="col-8">{{ user.email }}</dd>
+                    <dt class="col-4 text-muted fw-normal">Role</dt><dd class="col-8">{{ user.role }}</dd>
+                    <dt class="col-4 text-muted fw-normal">Status</dt><dd class="col-8" data-test="user-status">{{ active_badge(user.is_active != False) }}</dd>
+                    <dt class="col-4 text-muted fw-normal">Joined</dt><dd class="col-8">{{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}</dd>
+                </dl>
+                <div class="mt-4">
+                {% if is_self %}
+                    <span class="small text-muted">This is your own account.</span>
+                {% elif user.role == 'admin' %}
+                    <span class="small text-muted">Admin accounts can't be deactivated here.</span>
+                {% elif user.is_active != False %}
+                    <form method="post" action="{{ url_for('admin.user_status', user_id=user._id) }}" data-confirm="Deactivate this account? The person will be logged out and can't log in again until you reactivate it.">
+                        {{ csrf_field() }}<input type="hidden" name="action" value="deactivate"><button class="btn btn-outline-danger btn-sm" type="submit">Deactivate account</button>
+                    </form>
+                {% else %}
+                    <form method="post" action="{{ url_for('admin.user_status', user_id=user._id) }}">
+                        {{ csrf_field() }}<input type="hidden" name="action" value="activate"><button class="btn btn-primary btn-sm" type="submit">Reactivate account</button>
+                    </form>
+                {% endif %}
+                </div>
+            </div></div></div>
+            <div class="col-lg-7"><div class="card h-100"><div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Activity</h2>
+                <div class="row text-center g-3">
+                    <div class="col-3"><div class="text-muted small">Trips</div><div class="fs-4 fw-bold" data-test="u-trips">{{ stats.total_trips }}</div></div>
+                    <div class="col-3"><div class="text-muted small">Bookings</div><div class="fs-4 fw-bold" data-test="u-bookings">{{ stats.bookings_count }}</div></div>
+                    <div class="col-3"><div class="text-muted small">Spent</div><div class="fs-5 fw-bold" data-test="u-spent">{{ pkr(stats.total_spent) }}</div></div>
+                    <div class="col-3"><div class="text-muted small">Upcoming</div><div class="fs-4 fw-bold">{{ stats.status_counts.Planned }}</div></div>
+                </div>
+            </div></div></div>
+        </div>
+
+        <div class="card"><div class="card-body p-4">
+            <h2 class="h5 fw-bold mb-3">Recent trips</h2>
+            {% if trips %}
+            <div class="table-responsive"><table class="table align-middle mb-0">
+                <thead><tr class="small text-muted"><th>Destination</th><th>Dates</th><th>Status</th><th class="text-end">Budget</th><th class="text-end">Spent</th></tr></thead>
+                <tbody>
+                {% for t in trips %}
+                    <tr><td class="fw-semibold">{{ t.destination.name or '—' }}</td>
+                        <td class="small">{{ t.departure_date.strftime('%d %b') }} – {{ t.return_date.strftime('%d %b %Y') }}</td>
+                        <td>{{ status_badge(t.status) }}</td>
+                        <td class="text-end">{{ pkr(t.total_budget) }}</td><td class="text-end">{{ pkr(t.spent) }}</td></tr>
+                {% endfor %}
+                </tbody></table></div>
+            {% else %}<p class="text-secondary mb-0">No trips yet.</p>{% endif %}
+        </div></div>
+    </div>
+</section>
+{% endblock %}

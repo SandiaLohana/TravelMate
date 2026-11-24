@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pkr, search_form, destination_card, hotel_card, transport_card, compare_toolbar %}
+
+{% block title %}{% if destination %}{{ destination.name }} stays and transport{% else %}Find a destination{% endif %} — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="search-strip">
+    <div class="container">{{ search_form(all_destinations, selected_dest, travellers=travellers) }}</div>
+</section>
+
+<section class="py-4">
+    <div class="container">
+        {% if date_error %}<div class="alert alert-warning">{{ date_error }}</div>{% endif %}
+
+        {% if destination %}
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+                <div>
+                    <h1 class="fw-extrabold mb-1">{{ destination.name }}</h1>
+                    <p class="text-secondary mb-2">{{ destination.province }}, {{ destination.country }} · Best time to visit: {{ destination.best_season }}</p>
+                    <div class="d-flex flex-wrap gap-1">
+                        {% for st in destination.travel_styles %}<span class="tag">{{ st }}</span>{% endfor %}
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('destination_detail', destination_id=destination._id) }}">About {{ destination.name }}</a>
+                    <a class="btn btn-primary btn-sm" href="{{ url_for('trip_new', destination=destination._id, check_in=request.args.get('check_in', ''), check_out=request.args.get('check_out', ''), travelers=travellers) }}">Plan a trip</a>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <aside class="col-lg-3">
+                    <div class="card filter-card">
+                        <div class="card-body">
+                            <h2 class="h6 fw-bold mb-2">Sort hotels</h2>
+                            <p class="small text-muted">Choose how you want to arrange the hotel list.</p>
+                            <label class="form-label small mb-1" for="sort">Sort by</label>
+                            <select id="sort" form="searchForm" name="sort" class="form-select mb-3">
+                                {% for key, label in sort_labels.items() %}<option value="{{ key }}" {% if sort == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </select>
+                            <button type="submit" form="searchForm" class="btn btn-primary w-100">Sort hotels</button>
+                        </div>
+                    </div>
+                </aside>
+
+                <div class="col-lg-9">
+                    {% if nights %}<p class="text-secondary small">Totals shown for {{ nights }} night{{ 's' if nights != 1 }} ({{ check_in.strftime('%d %b') }} – {{ check_out.strftime('%d %b %Y') }}).</p>{% endif %}
+
+                    <ul class="nav nav-tabs mb-4" role="tablist">
+                        <li class="nav-item" role="presentation"><button class="nav-link {% if tab == 'hotels' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#pane-hotels" type="button" role="tab">Hotels ({{ hotels|length }})</button></li>
+                        <li class="nav-item" role="presentation"><button class="nav-link {% if tab == 'transport' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#pane-transport" type="button" role="tab">Transport ({{ transports|length }})</button></li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <div class="tab-pane fade {% if tab == 'hotels' %}show active{% endif %}" id="pane-hotels" role="tabpanel">
+                            {% if hotels %}
+                                <form method="get" action="{{ url_for('compare') }}" class="compare-form">
+                                    {{ compare_toolbar('hotels') }}
+                                    <div class="row g-4">{% for h in hotels %}<div class="col-12">{{ hotel_card(h, nights) }}</div>{% endfor %}</div>
+                                </form>
+                            {% else %}
+                                <div class="empty-state"><p class="mb-0">No hotels are listed for {{ destination.name }} yet.</p></div>
+                            {% endif %}
+                        </div>
+                        <div class="tab-pane fade {% if tab == 'transport' %}show active{% endif %}" id="pane-transport" role="tabpanel">
+                            {% if transports %}
+                                <p class="text-secondary small">Transport prices use different units (per day, per ticket, per trip), so options are listed by rating rather than by price. Hotels and transport are shown separately because their prices use different units.</p>
+                                <form method="get" action="{{ url_for('compare') }}" class="compare-form">
+                {{ compare_toolbar('transport options') }}
+                <div class="row g-4">{% for t in transports %}<div class="col-12">{{ transport_card(t, travellers) }}</div>{% endfor %}</div>
+                </form>
+                            {% else %}
+                                <div class="empty-state"><p class="mb-0">No transport options are listed for {{ destination.name }} yet.</p></div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        {% else %}
+            {% if destination_not_found %}
+                <div class="alert alert-warning">We couldn't find "{{ request.args.get('destination') }}". Pick one of the destinations below.</div>
+            {% endif %}
+            <h1 class="fw-extrabold mb-1">Where would you like to go?</h1>
+            <p class="text-secondary mb-4">Choose a destination to see its hotels and transport.</p>
+            <div class="row g-4">
+                {% for dest in all_destinations %}<div class="col-lg-4 col-md-6">{{ destination_card(dest) }}</div>{% endfor %}
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

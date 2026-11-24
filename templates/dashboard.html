@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pkr %}
+{% from "_trip_macros.html" import status_badge, budget_alert, budget_bar %}
+
+{% block title %}Dashboard — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h1 class="fw-extrabold mb-1">Welcome, {{ user.name }}</h1>
+                <p class="text-secondary mb-0">Signed in as {{ user.email }}</p>
+            </div>
+            <a href="{{ url_for('trip_new') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Plan a Trip</a>
+        </div>
+
+        {% if data.total_trips == 0 %}
+        <div class="empty-state">
+            <h2 class="h5 fw-bold">Ready for your first trip?</h2>
+            <p class="text-secondary">Choose a destination, set your dates and a budget. Your trips, spending and alerts will show up here.</p>
+            <a href="{{ url_for('trip_new') }}" class="btn btn-primary me-2">Plan a Trip</a>
+            <a href="{{ url_for('destinations_list') }}" class="btn btn-outline-primary">Explore destinations</a>
+        </div>
+        {% else %}
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-6 col-xl-3">
+                <div class="card stat-card h-100"><div class="card-body">
+                    <div class="text-muted small">Trips</div>
+                    <div class="stat-value" data-test="stat-trips">{{ data.total_trips }}</div>
+                    <div class="small text-secondary"><span data-test="stat-upcoming">{{ data.status_counts.Planned }}</span> upcoming · <span data-test="stat-completed">{{ data.status_counts.Completed }}</span> completed{% if data.status_counts.Cancelled %} · {{ data.status_counts.Cancelled }} cancelled{% endif %}</div>
+                </div></div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="card stat-card h-100"><div class="card-body">
+                    <div class="text-muted small">Bookings</div>
+                    <div class="stat-value" data-test="stat-bookings">{{ data.bookings_count }}</div>
+                    <div class="small text-secondary"><a href="{{ url_for('bookings_list') }}">View bookings</a>{% if data.bookings_count %} · {{ pkr(data.bookings_total) }} saved{% endif %}</div>
+                </div></div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="card stat-card h-100"><div class="card-body">
+                    <div class="text-muted small">Total spent</div>
+                    <div class="stat-value" data-test="stat-spent">{{ pkr(data.total_spent) }}</div>
+                    <div class="small text-secondary">across all your trips</div>
+                </div></div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="card stat-card h-100"><div class="card-body">
+                    <div class="text-muted small">Remaining budget</div>
+                    <div class="stat-value {% if data.remaining_budget < 0 %}text-danger{% endif %}" data-test="stat-remaining">{{ pkr(data.remaining_budget) }}</div>
+                    <div class="small text-secondary">on upcoming trips</div>
+                </div></div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-lg-7">
+                <div class="card h-100"><div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-baseline mb-3">
+                        <h2 class="h5 fw-bold mb-0">Next trip</h2>
+                        <a href="{{ url_for('trips_list') }}" class="small">All trips</a>
+                    </div>
+                    {% if next_trip %}
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <h3 class="h5 mb-0"><a class="text-reset text-decoration-none" href="{{ url_for('trip_detail', trip_id=next_trip._id) }}">{{ next_trip.destination.name }}</a></h3>
+                            {{ status_badge(next_trip.status) }}
+                        </div>
+                        <div class="text-secondary small mb-3">{{ next_trip.departure_date.strftime('%d %b %Y') }} – {{ next_trip.return_date.strftime('%d %b %Y') }} · {{ next_trip.travellers }} traveller{{ 's' if next_trip.travellers != 1 }}</div>
+                        {{ budget_alert(next_trip.budget) }}
+                        <div class="d-flex justify-content-between small mb-1"><span>{{ pkr(next_trip.budget.spent) }} spent</span><span class="text-muted">of {{ pkr(next_trip.budget.budget) }}</span></div>
+                        {{ budget_bar(next_trip.budget) }}
+                    {% else %}
+                        <p class="text-secondary mb-3">You have no upcoming trips.</p>
+                        <a href="{{ url_for('trip_new') }}" class="btn btn-outline-primary btn-sm">Plan a Trip</a>
+                    {% endif %}
+                </div></div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card h-100"><div class="card-body p-4">
+                    <h2 class="h5 fw-bold mb-3">Where your money goes</h2>
+                    {% if spending_chart.labels %}
+                        <div class="chart-box"><canvas data-doughnut="{{ spending_chart|tojson|forceescape }}" aria-label="Spending by category" role="img"></canvas></div>
+                    {% else %}
+                        <p class="text-secondary mb-0">Add an expense to one of your trips and your spending breakdown will appear here.</p>
+                    {% endif %}
+                </div></div>
+            </div>
+        </div>
+
+        <div class="card"><div class="card-body p-4">
+            <h2 class="h5 fw-bold mb-3">Recent activity</h2>
+            {% if data.activity %}
+            <ul class="list-unstyled mb-0 activity-list">
+                {% for a in data.activity %}
+                <li class="d-flex justify-content-between gap-3 py-2">
+                    <a class="text-reset text-decoration-none" href="{{ url_for('trip_detail', trip_id=a.trip_id, tab={'expense': 'expenses', 'booking': 'bookings'}.get(a.kind, 'overview')) }}"><i class="bi {{ {'expense': 'bi-receipt', 'booking': 'bi-bag-check'}.get(a.kind, 'bi-compass') }} text-primary me-2"></i>{{ a.text }}</a>
+                    <span class="text-muted small text-nowrap">{{ a.when.strftime('%d %b') }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}<p class="text-secondary mb-0">Nothing yet.</p>{% endif %}
+        </div></div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}

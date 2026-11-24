@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pkr, hotel_card, transport_card, compare_toolbar %}
+
+{% block title %}{{ destination.name }} — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-4">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a href="{{ url_for('homepage') }}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('destinations_list') }}">Destinations</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ destination.name }}</li>
+            </ol>
+        </nav>
+
+        <div class="card detail-hero mb-4">
+            <div class="row g-0">
+                <div class="col-lg-6"><div class="detail-img"><img src="{{ destination.image_url }}" alt="{{ destination.name }}"></div></div>
+                <div class="col-lg-6">
+                    <div class="card-body p-4 p-lg-5">
+                        <div class="text-muted small mb-1"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ destination.province }}, {{ destination.country }}</div>
+                        <h1 class="fw-extrabold mb-3">{{ destination.name }}</h1>
+                        <p class="text-secondary">{{ destination.description }}</p>
+
+                        {% if destination.travel_styles %}
+                        <div class="mb-3">
+                            <div class="fw-semibold small mb-1">Best for</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                {% for st in destination.travel_styles %}<a class="tag" href="{{ url_for('destinations_list', style=st) }}">{{ st }}</a>{% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if destination.popular_attractions %}
+                        <div class="mb-3">
+                            <div class="fw-semibold small mb-1">Popular attractions</div>
+                            <div class="text-secondary small">{{ destination.popular_attractions|join(', ') }}</div>
+                        </div>
+                        {% endif %}
+                        <div class="small mb-4"><i class="bi bi-calendar3 me-1 text-primary"></i><strong>Best time to visit:</strong> {{ destination.best_season }}</div>
+                        <a href="{{ url_for('trip_new', destination=destination._id, check_in=request.args.get('check_in', ''), check_out=request.args.get('check_out', ''), travelers=travellers) }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Plan a trip to {{ destination.name }}</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <form method="get" class="row g-2 align-items-end mb-4 filter-row" id="detailForm">
+            <div class="col-6 col-md-3">
+                <label for="d-in" class="form-label small mb-1">Check-in</label>
+                <input id="d-in" type="date" name="check_in" class="form-control" min="{{ today }}" value="{{ request.args.get('check_in', '') }}" data-checkin>
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="d-out" class="form-label small mb-1">Check-out</label>
+                <input id="d-out" type="date" name="check_out" class="form-control" min="{{ today }}" value="{{ request.args.get('check_out', '') }}" data-checkout>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="d-trav" class="form-label small mb-1">Travellers</label>
+                <input id="d-trav" type="number" name="travelers" class="form-control" min="1" max="20" value="{{ travellers }}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="d-sort" class="form-label small mb-1">Sort hotels</label>
+                <select id="d-sort" name="sort" class="form-select" data-autosubmit>
+                    {% for key, label in sort_labels.items() %}<option value="{{ key }}" {% if sort == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-md-2"><button class="btn btn-primary w-100" type="submit">Update</button></div>
+        </form>
+
+        {% if date_error %}<div class="alert alert-warning">{{ date_error }}</div>{% endif %}
+        {% if nights %}<p class="text-secondary small">Showing totals for {{ nights }} night{{ 's' if nights != 1 }} ({{ check_in.strftime('%d %b') }} – {{ check_out.strftime('%d %b %Y') }}).</p>{% endif %}
+
+        <ul class="nav nav-tabs mb-4" role="tablist">
+            <li class="nav-item" role="presentation"><button class="nav-link {% if tab == 'hotels' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#pane-hotels" type="button" role="tab">Hotels ({{ hotels|length }})</button></li>
+            <li class="nav-item" role="presentation"><button class="nav-link {% if tab == 'transport' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#pane-transport" type="button" role="tab">Transport ({{ transports|length }})</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade {% if tab == 'hotels' %}show active{% endif %}" id="pane-hotels" role="tabpanel">
+                {% if hotels %}
+                <form method="get" action="{{ url_for('compare') }}" class="compare-form">
+                {{ compare_toolbar('hotels') }}
+                <div class="row g-4">{% for h in hotels %}<div class="col-12">{{ hotel_card(h, nights) }}</div>{% endfor %}</div>
+                </form>
+                {% else %}
+                <div class="empty-state"><p class="mb-0">No hotels are listed for {{ destination.name }} yet.</p></div>
+                {% endif %}
+            </div>
+            <div class="tab-pane fade {% if tab == 'transport' %}show active{% endif %}" id="pane-transport" role="tabpanel">
+                {% if transports %}
+                <p class="text-secondary small">Transport prices use different units (per day, per ticket, per trip), so options are listed by rating rather than by price.</p>
+                <form method="get" action="{{ url_for('compare') }}" class="compare-form">
+                {{ compare_toolbar('transport options') }}
+                <div class="row g-4">{% for t in transports %}<div class="col-12">{{ transport_card(t, travellers) }}</div>{% endfor %}</div>
+                </form>
+                {% else %}
+                <div class="empty-state"><p class="mb-0">No transport options are listed for {{ destination.name }} yet.</p></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

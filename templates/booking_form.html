@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pkr %}
+{% from "_trip_macros.html" import budget_bar, csrf_field, field_error with context %}
+
+{% block title %}Add {{ option.name }} — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb small">
+                        <li class="breadcrumb-item"><a href="{{ url_for('trips_list') }}">My Trips</a></li>
+                        <li class="breadcrumb-item"><a href="{{ url_for('trip_detail', trip_id=trip._id) }}">{{ trip.destination.name }}</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Add to trip</li>
+                    </ol>
+                </nav>
+                <h1 class="fw-extrabold mb-4">Add to your trip</h1>
+
+                <form method="post" class="card" novalidate
+                      data-booking-form data-price="{{ option.price_pkr }}" data-spent="{{ spent }}" data-budget="{{ trip.total_budget }}" data-kind="{{ kind }}" data-type="{{ option.type }}">
+                    <div class="card-body p-4">
+                        {{ csrf_field() }}
+                        <input type="hidden" name="option" value="{{ option._id }}">
+
+                        <div class="d-flex gap-3 align-items-center mb-4">
+                            <div class="option-thumb"><img src="{{ option.image_url }}" alt="{{ option.name }}"></div>
+                            <div>
+                                <div class="fw-bold">{{ option.name }}</div>
+                                <div class="text-muted small">{{ option.category or option.transport_type }} · Trip to {{ trip.destination.name }}, {{ trip.departure_date.strftime('%d %b') }} – {{ trip.return_date.strftime('%d %b %Y') }}</div>
+                                <div class="price">{{ pkr(option.price_pkr) }} <span class="unit">{{ option.price_unit }}</span></div>
+                            </div>
+                        </div>
+
+                        {% if option.type == 'hotel' %}
+                        <div class="row g-3 mb-4">
+                            <div class="col-6">
+                                <label for="nights" class="form-label fw-semibold">Nights</label>
+                                <input id="nights" type="number" name="nights" min="1" max="30" class="form-control {% if errors.nights %}is-invalid{% endif %}" value="{{ form.nights }}" data-qty required>
+                                {{ field_error(errors, 'nights') }}
+                            </div>
+                            <div class="col-6">
+                                <label for="rooms" class="form-label fw-semibold">Rooms</label>
+                                <input id="rooms" type="number" name="rooms" min="1" max="10" class="form-control {% if errors.rooms %}is-invalid{% endif %}" value="{{ form.rooms }}" data-qty required>
+                                {{ field_error(errors, 'rooms') }}
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="mb-4">
+                            <label for="quantity" class="form-label fw-semibold">{{ quantity_label }} <span class="text-muted fw-normal">({{ option.price_unit }})</span></label>
+                            <input id="quantity" type="number" name="quantity" min="1" max="60" class="form-control {% if errors.quantity %}is-invalid{% endif %}" value="{{ form.quantity }}" data-qty required>
+                            {{ field_error(errors, 'quantity') }}
+                        </div>
+                        {% endif %}
+
+                        <div class="booking-summary mb-4">
+                            <div class="d-flex justify-content-between"><span class="text-secondary">Total for this option</span><strong id="bookingTotal" data-test="booking-total">{{ pkr(option.price_pkr) }}</strong></div>
+                            <div class="small text-muted mt-1">Trip budget {{ pkr(trip.budget.budget) }} · already spent {{ pkr(spent) }}</div>
+                            <div id="budgetImpact" class="small mt-2"></div>
+                        </div>
+
+                        <p class="small text-muted">This saves the option as a planning record on your trip and adds its cost to your trip expenses. Travel Mate doesn't make real reservations or take payments.</p>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary px-4">Add to trip</button>
+                            <a href="{{ url_for('trip_detail', trip_id=trip._id) }}" class="btn btn-light border">Cancel</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

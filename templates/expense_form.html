@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_trip_macros.html" import csrf_field, field_error with context %}
+
+{% block title %}Edit expense — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-6">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb small">
+                        <li class="breadcrumb-item"><a href="{{ url_for('trips_list') }}">My Trips</a></li>
+                        <li class="breadcrumb-item"><a href="{{ url_for('trip_detail', trip_id=trip._id, tab='expenses') }}">{{ trip.destination.name }}</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Edit expense</li>
+                    </ol>
+                </nav>
+                <h1 class="fw-extrabold mb-4">Edit expense</h1>
+                <form method="post" class="card" novalidate>
+                    <div class="card-body p-4">
+                        {{ csrf_field() }}
+                        <div class="mb-3">
+                            <label for="category" class="form-label fw-semibold">Category</label>
+                            <select id="category" name="category" class="form-select {% if errors.category %}is-invalid{% endif %}" required>
+                                {% for c in categories %}<option value="{{ c }}" {% if form.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+                            </select>
+                            {{ field_error(errors, 'category') }}
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-6">
+                                <label for="amount" class="form-label fw-semibold">Amount (PKR)</label>
+                                <input id="amount" type="text" inputmode="numeric" name="amount" class="form-control {% if errors.amount %}is-invalid{% endif %}" value="{{ form.amount }}" required>
+                                {{ field_error(errors, 'amount') }}
+                            </div>
+                            <div class="col-6">
+                                <label for="expense_date" class="form-label fw-semibold">Date</label>
+                                <input id="expense_date" type="date" name="expense_date" class="form-control {% if errors.expense_date %}is-invalid{% endif %}" value="{{ form.expense_date }}">
+                                {{ field_error(errors, 'expense_date') }}
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="description" class="form-label fw-semibold">Description</label>
+                            <input id="description" type="text" name="description" maxlength="200" class="form-control {% if errors.description %}is-invalid{% endif %}" value="{{ form.description }}">
+                            {{ field_error(errors, 'description') }}
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary px-4">Save changes</button>
+                            <a href="{{ url_for('trip_detail', trip_id=trip._id, tab='expenses') }}" class="btn btn-light border">Cancel</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

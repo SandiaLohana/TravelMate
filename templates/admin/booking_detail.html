@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pkr %}
+{% from "_trip_macros.html" import booking_badge, status_badge, csrf_field with context %}
+{% from "admin/_macros.html" import admin_nav %}
+
+{% block title %}{{ booking.option_name }} — Admin — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <h1 class="fw-extrabold mb-4">{{ booking.option_name }}</h1>
+        {{ admin_nav('bookings') }}
+        <div class="row g-4">
+            <div class="col-lg-7"><div class="card h-100"><div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3"><h2 class="h5 fw-bold mb-0">Booking</h2>{{ booking_badge(booking.status) }}</div>
+                <dl class="row small mb-0">
+                    <dt class="col-4 text-muted fw-normal">Type</dt><dd class="col-8">{{ 'Hotel' if booking.booking_type == 'hotel' else 'Transport' }} · {{ booking.option_category }}</dd>
+                    <dt class="col-4 text-muted fw-normal">Destination</dt><dd class="col-8">{{ booking.destination_name }}</dd>
+                    <dt class="col-4 text-muted fw-normal">Price</dt><dd class="col-8" data-test="a-price">{{ pkr(booking.price) }} {{ booking.price_unit }}</dd>
+                    <dt class="col-4 text-muted fw-normal">Quantity</dt><dd class="col-8">{{ booking.quantity_text }}</dd>
+                    <dt class="col-4 text-muted fw-normal">Total</dt><dd class="col-8 fw-bold" data-test="a-total">{{ pkr(booking.total_price) }}</dd>
+                    <dt class="col-4 text-muted fw-normal">Saved on</dt><dd class="col-8">{{ booking.created_at.strftime('%d %b %Y') }}</dd>
+                    {% if booking.cancelled_at %}<dt class="col-4 text-muted fw-normal">Cancelled on</dt><dd class="col-8">{{ booking.cancelled_at.strftime('%d %b %Y') }}</dd>{% endif %}
+                    <dt class="col-4 text-muted fw-normal">Listing</dt><dd class="col-8">{% if booking.option %}Still listed{% else %}<span class="text-muted">The option was deleted; this record keeps its saved details.</span>{% endif %}</dd>
+                </dl>
+            </div></div></div>
+            <div class="col-lg-5"><div class="card h-100"><div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Traveller and trip</h2>
+                <dl class="row small mb-3">
+                    <dt class="col-4 text-muted fw-normal">Traveller</dt><dd class="col-8">{% if booking.user %}<a href="{{ url_for('admin.user_detail', user_id=booking.user._id) }}">{{ booking.user.name }}</a><div class="text-muted">{{ booking.user.email }}</div>{% else %}—{% endif %}</dd>
+                    <dt class="col-4 text-muted fw-normal">Trip</dt><dd class="col-8">{% if booking.trip %}{{ booking.trip.departure_date.strftime('%d %b') }} – {{ booking.trip.return_date.strftime('%d %b %Y') }} {{ status_badge(booking.trip.status) }}{% else %}—{% endif %}</dd>
+                </dl>
+                <p class="small text-muted">This is a planning record, not a real reservation.</p>
+                {% if booking.status == 'Saved' %}
+                <form method="post" action="{{ url_for('admin.booking_cancel', booking_id=booking._id) }}" data-confirm="Cancel this booking? Its expense will be removed from the traveller's trip budget.">
+                    {{ csrf_field() }}<button class="btn btn-outline-danger btn-sm" type="submit">Cancel booking</button>
+                </form>
+                {% endif %}
+            </div></div></div>
+        </div>
+        <a class="btn btn-light border mt-4" href="{{ url_for('admin.bookings') }}">Back to bookings</a>
+    </div>
+</section>
+{% endblock %}

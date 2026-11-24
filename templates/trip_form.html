@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_trip_macros.html" import csrf_field, field_error with context %}
+
+{% block title %}{{ 'Plan a Trip' if mode == 'new' else 'Edit Trip' }} — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 col-xl-7">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb small">
+                        <li class="breadcrumb-item"><a href="{{ url_for('trips_list') }}">My Trips</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">{{ 'New trip' if mode == 'new' else 'Edit trip' }}</li>
+                    </ol>
+                </nav>
+                <h1 class="fw-extrabold mb-1">{{ 'Plan a Trip' if mode == 'new' else 'Edit your trip' }}</h1>
+                <p class="text-secondary mb-4">{{ 'Tell us where and when, and set the budget you want to stay within.' if mode == 'new' else 'Change the details of your planned trip. Your budget alerts update straight away.' }}</p>
+
+                <form method="post" class="card" novalidate>
+                    <div class="card-body p-4">
+                        {{ csrf_field() }}
+                        <div class="mb-3">
+                            <label for="destination" class="form-label fw-semibold">Destination</label>
+                            <select id="destination" name="destination" class="form-select {% if errors.destination %}is-invalid{% endif %}" required>
+                                <option value="" disabled {% if not form.destination %}selected{% endif %}>Where to?</option>
+                                {% for d in destinations %}
+                                    <option value="{{ d._id }}" {% if form.destination == d._id|string %}selected{% endif %}>{{ d.name }}, {{ d.province }}</option>
+                                {% endfor %}
+                            </select>
+                            {{ field_error(errors, 'destination') }}
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label for="departure_date" class="form-label fw-semibold">Departure</label>
+                                <input id="departure_date" type="date" name="departure_date" class="form-control {% if errors.departure_date %}is-invalid{% endif %}" value="{{ form.departure_date }}" {% if mode == 'new' %}min="{{ today }}"{% endif %} data-dep required>
+                                {{ field_error(errors, 'departure_date') }}
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="return_date" class="form-label fw-semibold">Return</label>
+                                <input id="return_date" type="date" name="return_date" class="form-control {% if errors.return_date %}is-invalid{% endif %}" value="{{ form.return_date }}" min="{{ today }}" data-ret required>
+                                {{ field_error(errors, 'return_date') }}
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-5">
+                                <label for="travellers" class="form-label fw-semibold">Travellers</label>
+                                <input id="travellers" type="number" name="travellers" min="1" max="20" class="form-control {% if errors.travellers %}is-invalid{% endif %}" value="{{ form.travellers }}" required>
+                                {{ field_error(errors, 'travellers') }}
+                            </div>
+                            <div class="col-sm-7">
+                                <label for="total_budget" class="form-label fw-semibold">Total trip budget (PKR)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">PKR</span>
+                                    <input id="total_budget" type="text" inputmode="numeric" name="total_budget" class="form-control {% if errors.total_budget %}is-invalid{% endif %}" value="{{ form.total_budget }}" placeholder="e.g. 150000" required>
+                                </div>
+                                {{ field_error(errors, 'total_budget') }}
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="notes" class="form-label fw-semibold">Notes <span class="text-muted fw-normal">(optional)</span></label>
+                            <textarea id="notes" name="notes" rows="3" maxlength="1000" class="form-control {% if errors.notes %}is-invalid{% endif %}" placeholder="Places to visit, who's coming, anything to remember">{{ form.notes }}</textarea>
+                            {{ field_error(errors, 'notes') }}
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary px-4">{{ 'Create trip' if mode == 'new' else 'Save changes' }}</button>
+                            <a href="{{ url_for('trips_list') if mode == 'new' else url_for('trip_detail', trip_id=trip._id) }}" class="btn btn-light border">Cancel</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pkr %}
+{% from "_trip_macros.html" import status_badge, budget_bar %}
+
+{% block title %}My Trips — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h1 class="fw-extrabold mb-1">My Trips</h1>
+                <p class="text-secondary mb-0">Every trip you've planned, with its budget at a glance.</p>
+            </div>
+            <a href="{{ url_for('trip_new') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Plan a Trip</a>
+        </div>
+
+        {% if total %}
+        <div class="style-chips mb-4" role="navigation" aria-label="Filter trips by status">
+            <a href="{{ url_for('trips_list') }}" class="chip {% if not selected_status %}active{% endif %}">All <span class="chip-count">{{ total }}</span></a>
+            {% for s in ['Planned', 'Completed', 'Cancelled'] %}
+                <a href="{{ url_for('trips_list', status=s) }}" class="chip {% if selected_status == s %}active{% endif %}">{{ s }} <span class="chip-count">{{ counts[s] }}</span></a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if trips %}
+        <div class="row g-4">
+            {% for t in trips %}
+            <div class="col-12">
+                <article class="card trip-card {% if t.status == 'Cancelled' %}trip-cancelled{% endif %}">
+                    <div class="row g-0">
+                        <div class="col-md-3"><div class="trip-thumb"><img src="{{ t.destination.image_url }}" alt="{{ t.destination.name }}" loading="lazy"></div></div>
+                        <div class="col-md-9">
+                            <div class="card-body d-flex flex-column flex-lg-row gap-3 justify-content-between h-100">
+                                <div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <h2 class="h5 fw-bold mb-0"><a class="text-decoration-none stretched-link text-reset" href="{{ url_for('trip_detail', trip_id=t._id) }}">{{ t.destination.name or 'Destination removed' }}</a></h2>
+                                        {{ status_badge(t.status) }}
+                                    </div>
+                                    <div class="text-secondary small">
+                                        {{ t.departure_date.strftime('%d %b %Y') }} – {{ t.return_date.strftime('%d %b %Y') }}
+                                        · {{ t.nights }} night{{ 's' if t.nights != 1 }} · {{ t.travellers }} traveller{{ 's' if t.travellers != 1 }}
+                                    </div>
+                                </div>
+                                <div class="trip-budget">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span>{{ pkr(t.budget.spent) }} spent</span>
+                                        <span class="text-muted">of {{ pkr(t.budget.budget) }}</span>
+                                    </div>
+                                    {{ budget_bar(t.budget) }}
+                                    <div class="small mt-1 {% if t.budget.level == 'exceeded' %}text-danger fw-semibold{% elif t.budget.level == 'warning' %}text-warning-emphasis fw-semibold{% else %}text-muted{% endif %}">
+                                        {% if t.budget.level == 'exceeded' %}Over budget by {{ pkr(t.budget.over_by) }}{% else %}{{ t.budget.percent }}% used{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+            {% endfor %}
+        </div>
+        {% elif total %}
+        <div class="empty-state"><p class="mb-2">No {{ selected_status|lower }} trips.</p><a href="{{ url_for('trips_list') }}">Show all trips</a></div>
+        {% else %}
+        <div class="empty-state">
+            <h2 class="h5 fw-bold">You haven't planned a trip yet</h2>
+            <p class="text-secondary">Pick a destination, set your dates and a budget, and we'll keep track of the rest.</p>
+            <a href="{{ url_for('trip_new') }}" class="btn btn-primary">Plan your first trip</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,152 @@
+{# Shared building blocks: prices, search bar, destination / hotel / transport cards #}
+
+{% macro pkr(amount) -%}PKR&nbsp;{{ "{:,.0f}".format(amount) }}{%- endmacro %}
+
+{% macro search_form(destinations, selected_dest='', form_id='searchForm', button_label='Search', travellers=2) %}
+<form id="{{ form_id }}" action="{{ url_for('search') }}" method="get" class="search-bar" novalidate>
+    <div class="search-field search-field-dest">
+        <label for="{{ form_id }}-dest" class="search-label"><i class="bi bi-geo-alt"></i> Destination</label>
+        <select id="{{ form_id }}-dest" name="destination" class="form-select" required>
+            <option value="" {% if not selected_dest %}selected{% endif %} disabled>Where to?</option>
+            {% for d in destinations %}
+                <option value="{{ d.name }}" {% if selected_dest == d.name %}selected{% endif %}>{{ d.name }}, {{ d.province }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="search-field">
+        <label for="{{ form_id }}-in" class="search-label"><i class="bi bi-calendar-event"></i> Check-in</label>
+        <input id="{{ form_id }}-in" type="date" name="check_in" class="form-control" min="{{ today }}" value="{{ request.args.get('check_in', '') }}" data-checkin>
+    </div>
+    <div class="search-field">
+        <label for="{{ form_id }}-out" class="search-label"><i class="bi bi-calendar-check"></i> Check-out</label>
+        <input id="{{ form_id }}-out" type="date" name="check_out" class="form-control" min="{{ today }}" value="{{ request.args.get('check_out', '') }}" data-checkout>
+    </div>
+    <div class="search-field search-field-small">
+        <label for="{{ form_id }}-trav" class="search-label"><i class="bi bi-people"></i> Travellers</label>
+        <input id="{{ form_id }}-trav" type="number" name="travelers" class="form-control" min="1" max="20" value="{{ travellers }}">
+    </div>
+    <div class="search-field search-field-btn">
+        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-1"></i> {{ button_label }}</button>
+    </div>
+</form>
+{% endmacro %}
+
+{% macro destination_card(dest) %}
+<article class="card dest-card h-100">
+    <div class="dest-card-img">
+        <img src="{{ dest.image_url }}" alt="{{ dest.name }}" loading="lazy">
+    </div>
+    <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-baseline gap-2">
+            <h3 class="h5 fw-bold mb-0">{{ dest.name }}</h3>
+            <span class="text-muted small">{{ dest.province }}</span>
+        </div>
+        <p class="text-secondary small mt-2 mb-2 clamp-3">{{ dest.description }}</p>
+        {% if dest.travel_styles %}
+        <div class="d-flex flex-wrap gap-1 mb-3">
+            {% for st in dest.travel_styles[:3] %}<span class="tag">{{ st }}</span>{% endfor %}
+        </div>
+        {% endif %}
+        <div class="mt-auto d-flex justify-content-between align-items-center pt-3 border-top">
+            <div class="small">
+                {% if dest.from_price %}
+                    <span class="text-muted">From</span> <strong>{{ pkr(dest.from_price) }}</strong><span class="text-muted"> / night</span>
+                {% else %}
+                    <span class="text-muted">{{ dest.best_season }}</span>
+                {% endif %}
+            </div>
+            <a href="{{ url_for('destination_detail', destination_id=dest._id) }}" class="btn btn-outline-primary btn-sm">View Details</a>
+        </div>
+    </div>
+</article>
+{% endmacro %}
+
+{% macro hotel_card(h, nights) %}
+<article class="card option-card h-100">
+    <div class="row g-0 h-100">
+        <div class="col-sm-5"><div class="option-img"><img src="{{ h.image_url }}" alt="{{ h.name }}" loading="lazy"></div></div>
+        <div class="col-sm-7">
+            <div class="card-body d-flex flex-column h-100">
+                <div class="d-flex justify-content-between gap-2">
+                    <h3 class="h6 fw-bold mb-0">{{ h.name }}</h3>
+                    <span class="rating"><i class="bi bi-star-fill"></i> {{ h.rating }}</span>
+                </div>
+                <div class="text-muted small mb-2">{{ h.tier }}</div>
+                <p class="text-secondary small mb-2 clamp-2">{{ h.description }}</p>
+                {% if h.amenities %}
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                    {% for am in h.amenities[:3] %}<span class="tag tag-plain">{{ am }}</span>{% endfor %}
+                </div>
+                {% endif %}
+                <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-end">
+                    <div>
+                        <div class="price">{{ pkr(h.price_pkr) }} <span class="unit">{{ h.price_unit }}</span></div>
+                    </div>
+                    {% if h.total_price %}
+                    <div class="text-end small">
+                        <div class="text-muted">{{ nights }} night{{ 's' if nights != 1 }}</div>
+                        <strong>{{ pkr(h.total_price) }}</strong>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex align-items-center gap-2 mt-3">
+                    <div class="form-check mb-0">
+                        <input class="form-check-input compare-check" type="checkbox" name="ids" value="{{ h._id }}" id="cmp-{{ h._id }}">
+                        <label class="form-check-label small" for="cmp-{{ h._id }}">Compare</label>
+                    </div>
+                    <a class="btn btn-outline-primary btn-sm ms-auto" href="{{ url_for('option_add', option_id=h._id) }}">Add to trip</a>
+                </div>            </div>
+        </div>
+    </div>
+</article>
+{% endmacro %}
+
+{% macro transport_card(t, travellers) %}
+<article class="card option-card h-100">
+    <div class="row g-0 h-100">
+        <div class="col-sm-5"><div class="option-img"><img src="{{ t.image_url }}" alt="{{ t.name }}" loading="lazy"></div></div>
+        <div class="col-sm-7">
+            <div class="card-body d-flex flex-column h-100">
+                <div class="d-flex justify-content-between gap-2">
+                    <h3 class="h6 fw-bold mb-0">{{ t.name }}</h3>
+                    <span class="rating"><i class="bi bi-star-fill"></i> {{ t.rating }}</span>
+                </div>
+                <div class="text-muted small mb-2">{{ t.vehicle_type }}</div>
+                <p class="text-secondary small mb-2 clamp-2">{{ t.description }}</p>
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                    {% if t.capacity %}<span class="tag tag-plain"><i class="bi bi-people me-1"></i>{{ t.capacity }}</span>{% endif %}
+                    {% if t.driver_included %}<span class="tag tag-plain"><i class="bi bi-person-check me-1"></i>Driver included</span>{% endif %}
+                </div>
+                <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-end">
+                    <div class="price">{{ pkr(t.price_pkr) }} <span class="unit">{{ t.price_unit }}</span></div>
+                    {% if t.total_price %}
+                    <div class="text-end small">
+                        <div class="text-muted">{{ travellers }} travellers</div>
+                        <strong>{{ pkr(t.total_price) }}</strong>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex align-items-center gap-2 mt-3">
+                    <div class="form-check mb-0">
+                        <input class="form-check-input compare-check" type="checkbox" name="ids" value="{{ t._id }}" id="cmp-{{ t._id }}">
+                        <label class="form-check-label small" for="cmp-{{ t._id }}">Compare</label>
+                    </div>
+                    <a class="btn btn-outline-primary btn-sm ms-auto" href="{{ url_for('option_add', option_id=t._id) }}">Add to trip</a>
+                </div>            </div>
+        </div>
+    </div>
+</article>
+{% endmacro %}
+
+
+{% macro compare_toolbar(noun) %}
+<input type="hidden" name="check_in" value="{{ request.args.get('check_in', '') }}">
+<input type="hidden" name="check_out" value="{{ request.args.get('check_out', '') }}">
+<input type="hidden" name="travelers" value="{{ request.args.get('travelers', '') }}">
+<div class="compare-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <span class="text-secondary small" data-compare-hint>Tick 2 or 3 {{ noun }} to compare their prices side by side.</span>
+    <button type="submit" class="btn btn-outline-primary btn-sm" data-compare-submit>Compare</button>
+</div>
+{% endmacro %}

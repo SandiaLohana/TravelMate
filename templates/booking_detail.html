@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pkr %}
+{% from "_trip_macros.html" import booking_badge, status_badge, csrf_field with context %}
+
+{% block title %}{{ booking.option_name }} — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb small">
+                        <li class="breadcrumb-item"><a href="{{ url_for('bookings_list') }}">Bookings</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">{{ booking.option_name }}</li>
+                    </ol>
+                </nav>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+                    <div>
+                        <h1 class="fw-extrabold mb-1">{{ booking.option_name }}</h1>
+                        <div class="text-secondary">{{ 'Hotel' if booking.booking_type == 'hotel' else 'Transport' }} · {{ booking.option_category }} · {{ booking.destination_name }}</div>
+                    </div>
+                    <div>{{ booking_badge(booking.status) }}</div>
+                </div>
+
+                <div class="card mb-4"><div class="card-body p-4">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 text-muted fw-normal">Price</dt>
+                        <dd class="col-sm-8" data-test="detail-price">{{ pkr(booking.price) }} {{ booking.price_unit }}</dd>
+                        <dt class="col-sm-4 text-muted fw-normal">Quantity</dt>
+                        <dd class="col-sm-8" data-test="detail-quantity">{{ booking.quantity_text }}</dd>
+                        <dt class="col-sm-4 text-muted fw-normal">Total</dt>
+                        <dd class="col-sm-8 fw-bold" data-test="detail-total">{{ pkr(booking.total_price) }}</dd>
+                        <dt class="col-sm-4 text-muted fw-normal">Trip</dt>
+                        <dd class="col-sm-8">
+                            {% if trip %}<a href="{{ url_for('trip_detail', trip_id=booking.trip_id, tab='bookings') }}">Trip to {{ booking.destination_name }}</a>
+                            · {{ trip.departure_date.strftime('%d %b') }} – {{ trip.return_date.strftime('%d %b %Y') }} {{ status_badge(trip.status) }}{% else %}—{% endif %}
+                        </dd>
+                        <dt class="col-sm-4 text-muted fw-normal">Saved on</dt>
+                        <dd class="col-sm-8">{{ booking.created_at.strftime('%d %b %Y') }}</dd>
+                        {% if booking.cancelled_at %}
+                        <dt class="col-sm-4 text-muted fw-normal">Cancelled on</dt>
+                        <dd class="col-sm-8">{{ booking.cancelled_at.strftime('%d %b %Y') }}</dd>
+                        {% endif %}
+                    </dl>
+                    {% if booking.option %}
+                    <hr>
+                    <p class="text-secondary small mb-0">{{ booking.option.description }}</p>
+                    {% endif %}
+                </div></div>
+
+                <p class="small text-muted">This is a planning record inside Travel Mate. It is not a confirmed reservation, and no payment has been taken.</p>
+
+                <div class="d-flex flex-wrap gap-2">
+                    {% if can_cancel %}
+                    <form method="post" action="{{ url_for('booking_cancel', booking_id=booking._id) }}" data-confirm="Cancel this booking? Its cost will be removed from your trip budget.">
+                        {{ csrf_field() }}<button class="btn btn-outline-danger" type="submit">Cancel booking</button>
+                    </form>
+                    {% elif booking.status == 'Saved' %}
+                    <span class="text-muted small align-self-center">Bookings of completed or cancelled trips can't be changed.</span>
+                    {% endif %}
+                    <a class="btn btn-light border" href="{{ url_for('bookings_list') }}">Back to bookings</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

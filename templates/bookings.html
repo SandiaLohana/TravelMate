@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pkr %}
+{% from "_trip_macros.html" import booking_badge %}
+
+{% block title %}Bookings — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="mb-4">
+            <h1 class="fw-extrabold mb-1">Bookings</h1>
+            <p class="text-secondary mb-0">Hotels and transport you've saved to your trips. These are planning records, not real reservations.</p>
+        </div>
+
+        {% if total %}
+        <div class="style-chips mb-4" role="navigation" aria-label="Filter bookings by status">
+            <a href="{{ url_for('bookings_list') }}" class="chip {% if not selected_status %}active{% endif %}">All <span class="chip-count">{{ total }}</span></a>
+            {% for s in ['Saved', 'Cancelled'] %}
+                <a href="{{ url_for('bookings_list', status=s) }}" class="chip {% if selected_status == s %}active{% endif %}">{{ s }} <span class="chip-count">{{ counts[s] }}</span></a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if bookings %}
+        <div class="card"><div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr class="small text-muted"><th>Booking</th><th>Trip</th><th>Quantity</th><th class="text-end">Price</th><th class="text-end">Total</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for b in bookings %}
+                    <tr>
+                        <td>
+                            <a class="fw-semibold text-decoration-none" href="{{ url_for('booking_detail', booking_id=b._id) }}">{{ b.option_name }}</a>
+                            <div class="small text-muted">{{ 'Hotel' if b.booking_type == 'hotel' else 'Transport' }} · {{ b.option_category }}</div>
+                        </td>
+                        <td class="small">
+                            {% if b.trip %}<a href="{{ url_for('trip_detail', trip_id=b.trip_id) }}">{{ b.destination_name }}</a><div class="text-muted">{{ b.trip.departure_date.strftime('%d %b %Y') }}</div>{% else %}{{ b.destination_name }}{% endif %}
+                        </td>
+                        <td class="small">{{ b.quantity_text }}</td>
+                        <td class="text-end small text-nowrap">{{ pkr(b.price) }}<div class="text-muted">{{ b.price_unit }}</div></td>
+                        <td class="text-end fw-semibold text-nowrap">{{ pkr(b.total_price) }}</td>
+                        <td>{{ booking_badge(b.status) }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div></div>
+        {% elif total %}
+        <div class="empty-state"><p class="mb-2">No {{ selected_status|lower }} bookings.</p><a href="{{ url_for('bookings_list') }}">Show all bookings</a></div>
+        {% else %}
+        <div class="empty-state">
+            <h2 class="h5 fw-bold">No bookings yet</h2>
+            <p class="text-secondary">Compare hotels and transport for a destination, then add your pick to a trip.</p>
+            <a href="{{ url_for('destinations_list') }}" class="btn btn-primary">Explore destinations</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "admin/_macros.html" import admin_nav %}
+
+{% block title %}Admin — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <h1 class="fw-extrabold mb-1">Admin</h1>
+        <p class="text-secondary mb-4">A quick look at what is happening on Travel Mate.</p>
+        {{ admin_nav('overview') }}
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-6 col-xl-3"><div class="card stat-card h-100"><div class="card-body">
+                <div class="text-muted small">Registered users</div>
+                <div class="stat-value" data-test="stat-users">{{ stats.users_total }}</div>
+                <div class="small text-secondary">{{ stats.users_active }} active · {{ stats.admins }} admin{{ 's' if stats.admins != 1 }}</div>
+            </div></div></div>
+            <div class="col-md-6 col-xl-3"><div class="card stat-card h-100"><div class="card-body">
+                <div class="text-muted small">Trips</div>
+                <div class="stat-value" data-test="stat-trips">{{ stats.trips_total }}</div>
+                <div class="small text-secondary">{{ stats.trips_by_status.Planned }} planned · {{ stats.trips_by_status.Completed }} completed · {{ stats.trips_by_status.Cancelled }} cancelled</div>
+            </div></div></div>
+            <div class="col-md-6 col-xl-3"><div class="card stat-card h-100"><div class="card-body">
+                <div class="text-muted small">Bookings</div>
+                <div class="stat-value" data-test="stat-bookings">{{ stats.bookings_total }}</div>
+                <div class="small text-secondary">{{ stats.bookings_saved }} saved · {{ stats.bookings_total - stats.bookings_saved }} cancelled</div>
+            </div></div></div>
+            <div class="col-md-6 col-xl-3"><div class="card stat-card h-100"><div class="card-body">
+                <div class="text-muted small">Destinations</div>
+                <div class="stat-value" data-test="stat-destinations">{{ stats.destinations_total }}</div>
+                <div class="small text-secondary">{{ stats.destinations_active }} visible · {{ stats.hotels }} hotels · {{ stats.transports }} transport</div>
+            </div></div></div>
+        </div>
+
+        <div class="card"><div class="card-body p-4">
+            <h2 class="h5 fw-bold mb-1">Popular destinations</h2>
+            <p class="text-secondary small mb-3">Trips per destination, counting planned and completed trips (cancelled trips are left out).</p>
+            {% if stats.popular %}
+            <div class="chart-box mb-3"><canvas id="destinationPopularityChart" aria-label="Popular destinations by number of trips" role="img"></canvas></div>
+            <ol class="list-unstyled mb-0" data-test="popular">
+                {% for p in stats.popular %}
+                <li class="py-2">
+                    <div class="d-flex justify-content-between small mb-1"><span class="fw-semibold">{{ loop.index }}. {{ p.name }} <span class="text-muted fw-normal">· {{ p.province }}</span></span><span>{{ p.trips }} trip{{ 's' if p.trips != 1 }}</span></div>
+                    <div class="progress budget-progress"><div class="progress-bar" style="width: {{ (p.trips * 100 / most)|round|int }}%"></div></div>
+                </li>
+                {% endfor %}
+            </ol>
+            {% else %}
+            <p class="text-secondary mb-0" data-test="popular-empty">No trips have been planned yet.</p>
+            {% endif %}
+        </div></div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% if stats.popular %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const canvas = document.getElementById('destinationPopularityChart');
+  if (!canvas || typeof Chart === 'undefined') return;
+  const rows = {{ chart_rows|tojson }};
+  new Chart(canvas, {
+    type: 'bar',
+    data: { labels: rows.map(row => row.name), datasets: [{ label: 'Planned and completed trips', data: rows.map(row => row.trips), borderRadius: 7 }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+});
+</script>
+{% endif %}
+{% endblock %}

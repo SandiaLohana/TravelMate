@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_trip_macros.html" import csrf_field with context %}
+{% from "admin/_macros.html" import admin_nav, active_badge %}
+
+{% block title %}Destinations — Admin — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <h1 class="fw-extrabold mb-0">Destinations</h1>
+            <a class="btn btn-primary" href="{{ url_for('admin.destination_new') }}"><i class="bi bi-plus-lg me-1"></i>Add destination</a>
+        </div>
+        {{ admin_nav('destinations') }}
+
+        <div class="card"><div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr class="small text-muted"><th></th><th>Destination</th><th>Travel styles</th><th>Status</th><th class="text-end">Trips</th><th class="text-end">Options</th><th></th></tr></thead>
+                <tbody>
+                {% for d in destinations %}
+                    <tr data-test="dest-row">
+                        <td><div class="option-thumb"><img src="{{ d.image or url_for('static', filename='images/placeholder.svg') }}" alt=""></div></td>
+                        <td><div class="fw-semibold">{{ d.name }}</div><div class="small text-muted">{{ d.province }}, {{ d.country }}</div></td>
+                        <td><div class="d-flex flex-wrap gap-1">{% for st in d.travel_styles %}<span class="tag">{{ st }}</span>{% endfor %}</div></td>
+                        <td>{{ active_badge(d.is_active != False) }}{% if d.is_active == False %}<div class="small text-muted">Hidden</div>{% endif %}</td>
+                        <td class="text-end">{{ d.trip_count }}</td>
+                        <td class="text-end">{{ d.option_count }}</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.destination_edit', dest_id=d._id) }}">Edit</a>
+                            <form method="post" action="{{ url_for('admin.destination_visibility', dest_id=d._id) }}" class="d-inline">
+                                {{ csrf_field() }}<input type="hidden" name="action" value="{{ 'show' if d.is_active == False else 'hide' }}">
+                                <button class="btn btn-sm btn-light border" type="submit">{{ 'Show' if d.is_active == False else 'Hide' }}</button>
+                            </form>
+                            <form method="post" action="{{ url_for('admin.destination_delete', dest_id=d._id) }}" class="d-inline" data-confirm="Delete {{ d.name }} and its {{ d.option_count }} hotels and transport options? This can't be undone.">
+                                {{ csrf_field() }}<button class="btn btn-sm btn-light border text-danger" type="submit" {% if d.trip_count %}title="Used by {{ d.trip_count }} trip(s): hide it instead"{% endif %}>Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div></div>
+        <p class="small text-muted mt-3 mb-0">Hidden destinations disappear for travellers but keep their trips. A destination can only be deleted when no trip or booking uses it.</p>
+    </div>
+</section>
+{% endblock %}

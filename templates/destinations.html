@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import destination_card %}
+
+{% block title %}Destinations in Pakistan — Travel Mate{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <h1 class="fw-extrabold mb-1">Destinations</h1>
+        <p class="text-secondary mb-4">Browse places across Pakistan, or narrow them down by the kind of trip you want.</p>
+
+        <div class="style-chips mb-4" role="navigation" aria-label="Filter destinations by travel style">
+            <a href="{{ url_for('destinations_list') }}" class="chip {% if not selected_style %}active{% endif %}">All</a>
+            {% for s in styles %}
+                <a href="{{ url_for('destinations_list', style=s.name) }}" class="chip {% if selected_style == s.name %}active{% endif %}">
+                    {{ s.name }} <span class="chip-count">{{ s.count }}</span>
+                </a>
+            {% endfor %}
+        </div>
+
+        <div class="row g-4">
+            {% for dest in destinations %}
+                <div class="col-lg-4 col-md-6">{{ destination_card(dest) }}</div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}
